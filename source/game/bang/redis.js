@@ -41,7 +41,7 @@ let deletePTxin = function (bangid,uid) {
 
 let deleteAllPTXinUsers = function (uid) {
     return new Promise((resolve, reject) => {
-        client.keys('ptxin:*:' + uid).then(result => {
+        redis.listKeys('ptxin:*:' + uid).then(result => {
             let array = [];
             for(let i = 0; i < result.length; i++) {
                 array.push(result[i]);
@@ -79,7 +79,7 @@ let setPTxin = function (bangid,uid,data) {
 
 let delete_pt_xin_het_thoi_gian = function() {
     return new Promise((resolve, reject) => {
-        client.keys('ptxin:*:*', ).then(result => { 
+        redis.listKeys('ptxin:*:*', ).then(result => { 
             let array = [];
             for(let i = 0; i < result.length; i++) {
                 array.push(result[i]);
@@ -106,7 +106,7 @@ let delete_pt_xin_het_thoi_gian = function() {
 
 let getListXin = function (bangid) {
     return new Promise((resolve, reject) => {
-        client.keys('ptxin:' + bangid + ':*').then(result => {
+        redis.listKeys('ptxin:' + bangid + ':*').then(result => {
             let array = [];
             for(let i = 0; i < result.length; i++) {
                 array.push(result[i]);
@@ -146,7 +146,7 @@ let setPT_moi = function (bangid,uid) {
 }
 let delete_pt_moi_het_thoi_gian = function() {
     return new Promise((resolve, reject) => {
-        client.keys('ptmoi:*:*', ).then(result => {
+        redis.listKeys('ptmoi:*:*', ).then(result => {
             let array = [];
             for(let i = 0; i < result.length; i++) {
                 array.push(result[i]);
@@ -180,7 +180,7 @@ let getPT_moi = function (bangid,uid) {
 
 let deletePTMoiALLUID = function (uid) {
     return new Promise((resolve, reject) => {
-        client.keys('ptmoi:*:' + uid).then(result => {
+        redis.listKeys('ptmoi:*:' + uid).then(result => {
             let array = [];
             for(let i = 0; i < result.length; i++) {
                 array.push(result[i]);
