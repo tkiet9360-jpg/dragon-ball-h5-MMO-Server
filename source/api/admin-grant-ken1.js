@@ -11,11 +11,12 @@ const SLOTS = ['ao', 'quan', 'dau', 'gang', 'rada', 'giay', 'caitrang'];
 
 function authorized(req) {
     const expected = process.env.ADMIN_GRANT_KEY || '';
-    const supplied = req.headers['x-admin-grant-key'] || '';
-    if (expected.length < 32 || typeof supplied !== 'string') return false;
-    const a = Buffer.from(expected);
-    const b = Buffer.from(supplied);
-    return a.length === b.length && crypto.timingSafeEqual(a, b);
+    const supplied = req.headers['x-admin-grant-key-b64'] || '';
+    if (expected.length < 32 || typeof supplied !== 'string' || !/^[A-Za-z0-9_-]+$/.test(supplied)) return false;
+    let decoded;
+    try { decoded = Buffer.from(supplied, 'base64url'); } catch (_) { return false; }
+    const a = Buffer.from(expected, 'utf8');
+    return a.length === decoded.length && crypto.timingSafeEqual(a, decoded);
 }
 
 function parseJson(value, fallback) {
@@ -52,7 +53,7 @@ function query(sql, params) {
 
 module.exports = function(app) {
     app.get('/admin-grant-ken1', function(req, res) {
-        res.type('html').send(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin grant Ken1</title><body style="font:16px system-ui;max-width:520px;margin:40px auto;padding:20px"><h2>Cấp vàng và trang bị Ken1</h2><p>Ken1 phải đăng xuất hoàn toàn khỏi game trước khi cấp.</p><input id="key" type="password" autocomplete="off" placeholder="Khóa admin riêng" style="box-sizing:border-box;width:100%;padding:14px"><button id="go" style="margin-top:12px;padding:14px;width:100%">Cấp vàng và trang bị</button><pre id="out" style="white-space:pre-wrap"></pre><script>document.getElementById('go').onclick=async()=>{const b=document.getElementById('go'),o=document.getElementById('out');let stage='đọc khóa';b.disabled=true;o.textContent='Đang kiểm tra...';try{const key=document.getElementById('key').value.trim();if(!key){throw new Error('Chưa nhập khóa Admin')}if(!/^[\\x20-\\x7E]+$/.test(key)){throw new Error('Khóa có ký tự không hợp lệ; hãy nhập lại khóa chỉ gồm chữ, số, dấu gạch ngang hoặc gạch dưới')}stage='gửi yêu cầu đến máy chủ';const r=await fetch('/api/admin/grant-ken1',{method:'POST',headers:{'x-admin-grant-key':key,'Accept':'application/json'},credentials:'same-origin'});stage='đọc phản hồi máy chủ';const raw=await r.text();let d;try{d=JSON.parse(raw)}catch(_){d={ok:false,error:'Máy chủ không trả JSON hợp lệ',status:r.status}}o.textContent=JSON.stringify({httpStatus:r.status,...d},null,2)}catch(e){o.textContent='Lỗi tại bước '+stage+': '+(e&&e.name?e.name+': ':'')+(e&&e.message?e.message:String(e))}finally{b.disabled=false}};</script></body></html>`);
+        res.type('html').send(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin grant Ken1</title><body style="font:16px system-ui;max-width:520px;margin:40px auto;padding:20px"><h2>Cấp vàng và trang bị Ken1</h2><p>Ken1 phải đăng xuất hoàn toàn khỏi game trước khi cấp.</p><input id="key" type="password" autocomplete="off" placeholder="Khóa admin riêng" style="box-sizing:border-box;width:100%;padding:14px"><button id="go" style="margin-top:12px;padding:14px;width:100%">Cấp vàng và trang bị</button><pre id="out" style="white-space:pre-wrap"></pre><script>document.getElementById('go').onclick=async()=>{const b=document.getElementById('go'),o=document.getElementById('out');let stage='đọc khóa';b.disabled=true;o.textContent='Đang kiểm tra...';try{const key=document.getElementById('key').value.trim();if(!key){throw new Error('Chưa nhập khóa Admin')}const bytes=new TextEncoder().encode(key);let binary='';bytes.forEach(v=>binary+=String.fromCharCode(v));const encoded=btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');stage='gửi yêu cầu đến máy chủ';const r=await fetch('/api/admin/grant-ken1',{method:'POST',headers:{'x-admin-grant-key-b64':encoded,'Accept':'application/json'},credentials:'same-origin'});stage='đọc phản hồi máy chủ';const raw=await r.text();let d;try{d=JSON.parse(raw)}catch(_){d={ok:false,error:'Máy chủ không trả JSON hợp lệ',status:r.status}}o.textContent=JSON.stringify({httpStatus:r.status,...d},null,2)}catch(e){o.textContent='Lỗi tại bước '+stage+': '+(e&&e.name?e.name+': ':'')+(e&&e.message?e.message:String(e))}finally{b.disabled=false}};</script></body></html>`);
     });
 
     app.post('/api/admin/grant-ken1', async function(req, res) {
