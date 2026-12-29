@@ -27,6 +27,9 @@ function bestItem(slot, heroClass) {
 }
 
 module.exports = function(app) {
+    app.get('/admin-grant-ken1', function(req, res) {
+        res.type('html').send(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin grant Ken1</title><body style="font:16px system-ui;max-width:520px;margin:40px auto;padding:20px"><h2>Cấp trang bị cho Ken1</h2><p>Đảm bảo Ken1 đã đăng xuất khỏi game trước khi thực hiện.</p><input id="key" type="password" autocomplete="off" placeholder="ADMIN_GRANT_KEY" style="box-sizing:border-box;width:100%;padding:14px"><button id="go" style="margin-top:12px;padding:14px;width:100%">Cấp vàng và trang bị</button><pre id="out" style="white-space:pre-wrap"></pre><script>document.getElementById('go').onclick=async()=>{const b=document.getElementById('go'),o=document.getElementById('out');b.disabled=true;o.textContent='Đang xử lý...';try{const r=await fetch('/api/admin/grant-ken1',{method:'POST',headers:{'x-admin-grant-key':document.getElementById('key').value}});const d=await r.json();o.textContent=JSON.stringify(d,null,2)}catch(e){o.textContent='Lỗi kết nối: '+e.message}finally{b.disabled=false}};</script></body></html>`);
+    });
     app.post('/api/admin/grant-ken1', async function(req, res) {
         if (!authorized(req)) return res.status(401).json({ ok: false, error: 'Unauthorized' });
 
