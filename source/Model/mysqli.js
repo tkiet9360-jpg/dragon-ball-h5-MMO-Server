@@ -6,9 +6,6 @@ let con = mysql.createConnection({
 	user: process.env.DB_USER,
 	password: process.env.DB_PASS,
 	database: process.env.DB_NAME,
-	ssl: {
-		rejectUnauthorized: true
-	},
 	connectTimeout: 20000,
 });
 
@@ -17,7 +14,7 @@ con.connect(function(err) {
 		console.error('MySQL connection failed:', err.code || err.message);
 		process.exit(1);
 	}
-	console.log('MySQL connected securely with TLS');
+	console.log('MySQL connected');
 });
 
 module.exports = con;
