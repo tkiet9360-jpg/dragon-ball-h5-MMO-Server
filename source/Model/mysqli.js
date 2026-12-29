@@ -6,6 +6,7 @@ let con = mysql.createConnection({
 	user: process.env.DB_USER,
 	password: process.env.DB_PASS,
 	database: process.env.DB_NAME,
+	allowPublicKeyRetrieval: true,
 	connectTimeout: 20000,
 });
 
@@ -14,7 +15,7 @@ con.connect(function(err) {
 		console.error('MySQL connection failed:', err.code || err.message);
 		process.exit(1);
 	}
-	console.log('MySQL connected');
+	console.log('MySQL connected successfully');
 });
 
 module.exports = con;
