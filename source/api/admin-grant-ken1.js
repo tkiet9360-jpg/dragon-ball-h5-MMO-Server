@@ -109,11 +109,14 @@ module.exports = function(app) {
                 const instanceId = crypto.randomBytes(8).toString('hex');
                 ruong.item.push({
                     id: instanceId,
-                    active: 'hanhtrang',
+                    active: 'trangbi',
                     item: baseItem.id,
                     soluong: 1,
                     lastTime: Date.now(),
                     khoa: Number(baseItem.khoa) || 0,
+                    level: Number(baseItem.level) || 0,
+                    sao: Number(baseItem.sao) || 0,
+                    saotrong: Number(baseItem.saotrong) || 0,
                     info: Object.assign({}, baseItem.info)
                 });
                 trangbi[slot] = instanceId;
@@ -137,7 +140,7 @@ module.exports = function(app) {
                 gold: tien.vang,
                 equipment: granted,
                 inventoryAdded: granted.length,
-                note: 'Đã ghi vàng và 7 món vào túi đồ, đồng thời gắn đúng ID từng món vào ô đang mặc. Dữ liệu khác được giữ nguyên.'
+                note: 'Đã ghi vàng và 7 món vào kho nhân vật ở trạng thái đang mặc, đúng cấu trúc của game. Dữ liệu khác được giữ nguyên.'
             });
         } catch (error) {
             console.error('Admin grant Ken1 failed:', error && (error.code || error.message));
