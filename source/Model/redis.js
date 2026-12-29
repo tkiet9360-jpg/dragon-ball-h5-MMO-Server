@@ -27,43 +27,20 @@ client.connect().then(() => {
 
 
 
+
+// Use SCAN instead of KEYS: managed Valkey ACLs commonly disable KEYS.
+// SCAN iterates incrementally and avoids blocking the database.
+const listKeys = async (pattern) => {
+    const keys = [];
+    for await (const key of client.scanIterator({ MATCH: pattern, COUNT: 100 })) {
+        keys.push(key);
+    }
+    return keys;
+};
+
 // send message
 
-// first connect delete all key users:*
-
-
-let send = (data) => {
-    return new Promise((resolve, reject) => {
-        client.publish('message',data).then(res => {
-            resolve(res);
-        })
-    });
-}
-
-
-
-// delete all key skill:*
-
-client.keys('skill:*').then(data => {
-    for(let i =0; i< data.length; i++)
-    {
-        client.del(data[i]);
-    }
-})
-
-client.keys('users:*').then(data => {
-    for(let i =0; i< data.length; i++)
-    {
-        client.del(data[i]);
-    }
-})
-
-client.keys('boss:*').then(data => {
-    for(let i =0; i< data.length; i++)
-    {
-        client.del(data[i]);
-    }
-})
+// Keep existing game data when the server restarts. Do not clear Redis on boot.
 
 
 
@@ -222,7 +199,7 @@ let all = function(array) {
 let playerInZone = (map,zone, checkUID = false) =>
 {
     return new Promise((resolve, reject) => {
-        client.keys('users:*').then(data => {
+        listKeys('users:*').then(data => {
             let array = [];
             for(let i =0; i< data.length; i++) 
             {
@@ -255,7 +232,7 @@ let playerInZone = (map,zone, checkUID = false) =>
 let itemInZone = (map,zone) =>
 {
     return new Promise((resolve, reject) => {
-        client.keys('item:*').then(data => {
+        listKeys('item:*').then(data => {
             let array = [];
             for(let i =0; i< data.length; i++)
             {
@@ -282,7 +259,7 @@ let itemInZone = (map,zone) =>
 let mobInZone = (map,zone) =>
 {
     return new Promise((resolve, reject) => {
-        client.keys('mob:*').then(data => {
+        listKeys('mob:*').then(data => {
             let array = [];
             for(let i =0; i< data.length; i++)
             {
@@ -312,7 +289,7 @@ let mobInZone = (map,zone) =>
 let mobCheckUid = (map,zone,uid) =>
 {
     return new Promise((resolve, reject) => {
-        client.keys('mob:*').then(data => {
+        listKeys('mob:*').then(data => {
             let array = [];
             for(let i =0; i< data.length; i++)
             {
@@ -343,7 +320,7 @@ let mobCheckUid = (map,zone,uid) =>
 let mobALL = () =>
 {
     return new Promise((resolve, reject) => {
-        client.keys('mob:*').then(data => {
+        listKeys('mob:*').then(data => {
             let array = [];
             for(let i =0; i< data.length; i++)
             {
@@ -414,7 +391,7 @@ let delSkill = (id) => {
 
 let whereSkill = (keyid, loai) => {
     return new Promise((resolve, reject) => {
-        client.keys('skill:*').then(data => {
+        listKeys('skill:*').then(data => {
             let array = [];
             for(let i =0; i< data.length; i++)
             {
@@ -445,7 +422,7 @@ let whereSkill = (keyid, loai) => {
 let listMapHavePlayer = () =>
 {
     return new Promise((resolve, reject) => {
-        client.keys('users:*').then(data => {
+        listKeys('users:*').then(data => {
             let array = [];
             for(let i =0; i< data.length; i++) 
             {
@@ -508,7 +485,7 @@ delBoss = (id) => {
 let bossInZone = (map,zone) =>
 {
     return new Promise((resolve, reject) => {
-        client.keys('boss:*').then(data => {
+        listKeys('boss:*').then(data => {
             let array = [];
             for(let i =0; i< data.length; i++)
             {
@@ -536,7 +513,7 @@ let bossInZone = (map,zone) =>
 let getAllBoss = () =>
 {
     return new Promise((resolve, reject) => {
-        client.keys('boss:*').then(data => {
+        listKeys('boss:*').then(data => {
             let array = [];
             for(let i =0; i< data.length; i++)
             {
