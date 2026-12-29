@@ -40,6 +40,11 @@ const listKeys = async (pattern) => {
 
 // send message
 
+let send = (data) => {
+    return client.publish('message', data);
+};
+
+
 // Keep existing game data when the server restarts. Do not clear Redis on boot.
 
 
