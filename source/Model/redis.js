@@ -38,6 +38,10 @@ const listKeys = async (pattern) => {
     return keys;
 };
 
+// Compatibility shim: older game modules may still call client.keys(pattern).
+// Route those calls through SCAN so Valkey ACLs do not need the KEYS permission.
+client.keys = async (pattern = '*') => listKeys(pattern);
+
 // send message
 
 let send = (data) => {
