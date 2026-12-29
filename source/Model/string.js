@@ -276,11 +276,13 @@ let checkInfoDeTu = function(my)
 let checkinfo = function(my)
 {
 	if(typeof my != 'object') my = {};
-	my.tien = my.tien || {zeni : 0, vang : 0};
+	my.tien = my.tien || {zeni : 0, vang : 0, ngoc : 0};
 	my.tien.zeni = my.tien.zeni || 0;
 	my.tien.vang = my.tien.vang || 0;
+	my.tien.ngoc = my.tien.ngoc || 0;
 	my.tien.zeni = int(my.tien.zeni);
 	my.tien.vang = int(my.tien.vang);
+	my.tien.ngoc = int(my.tien.ngoc);
 
 	// sử dụng item 
 	my.used = my.used || {};
