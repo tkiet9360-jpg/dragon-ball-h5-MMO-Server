@@ -818,25 +818,29 @@ let update_done = function(my, fill = 'all')
 
 	if(fill == 'all')
 	{
-		try {
-			mysqli.query("UPDATE `nhanvat` SET `tien` = '"+JSON.stringify(my.tien)+"', `used` = '"+JSON.stringify(my.used)+"',  `eff` = '"+JSON.stringify(my.eff)+"',  `skin` = '"+JSON.stringify(my.skin)+"',  `trangbi` = '"+JSON.stringify(my.trangbi)+"',  `ruong` = '"+JSON.stringify(my.ruong)+"',  `skill` = '"+JSON.stringify(my.skill)+"', `oskill` = '"+JSON.stringify(my.oskill)+"',  `info` = '"+JSON.stringify(my.info)+"',  `pos` = '"+JSON.stringify(my.pos)+"', `detu` = '"+JSON.stringify(my.detu)+"', `nhiemvu` = '"+JSON.stringify(my.nhiemvu)+"'  WHERE `id` = '"+my.id+"'   ",function(err,rows){
-				if(err) throw err;
-			});
-		}
-		catch(e) 
-		{
-			console.log(e);
-		}
+		const values = [
+			JSON.stringify(my.tien), JSON.stringify(my.used), JSON.stringify(my.eff),
+			JSON.stringify(my.skin), JSON.stringify(my.trangbi), JSON.stringify(my.ruong),
+			JSON.stringify(my.skill), JSON.stringify(my.oskill), JSON.stringify(my.info),
+			JSON.stringify(my.pos), JSON.stringify(my.detu), JSON.stringify(my.nhiemvu),
+			my.id
+		];
+		const query = "UPDATE `nhanvat` SET `tien` = ?, `used` = ?, `eff` = ?, `skin` = ?, `trangbi` = ?, `ruong` = ?, `skill` = ?, `oskill` = ?, `info` = ?, `pos` = ?, `detu` = ?, `nhiemvu` = ? WHERE `id` = ?";
+		mysqli.query(query, values, function(err) {
+			if(err) console.error('Luu nhan vat that bai:', err.code || err.message);
+		});
 	}
-	else 
+	else
 	{
-		try {
-			mysqli.query("UPDATE `nhanvat` SET `"+fill+"` = '"+JSON.stringify(my[fill])+"'   WHERE `id` = '"+my.id+"'    ",function(err,rows){});
+		// Only allow known character columns; SQL identifiers cannot be parameterized.
+		const allowedFields = ['tien','used','eff','skin','trangbi','ruong','skill','oskill','info','pos','detu','nhiemvu'];
+		if(!allowedFields.includes(fill)) {
+			console.error('Bo qua truong nhan vat khong hop le:', fill);
+			return;
 		}
-		catch(e) 
-		{
-			console.log(e);
-		}
+		mysqli.query("UPDATE `nhanvat` SET `" + fill + "` = ? WHERE `id` = ?", [JSON.stringify(my[fill]), my.id], function(err) {
+			if(err) console.error('Luu truong nhan vat that bai:', fill, err.code || err.message);
+		});
 	}
 } 
 
