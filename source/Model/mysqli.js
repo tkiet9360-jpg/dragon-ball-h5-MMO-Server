@@ -1,16 +1,19 @@
 let mysql = require('mysql');
 
-
 let con = mysql.createConnection({
-	host: 'localhost',
+	host: process.env.DB_HOST || '127.0.0.1',
+	port: Number(process.env.DB_PORT || 3306),
 	user: process.env.DB_USER,
 	password: process.env.DB_PASS,
-	database:  process.env.DB_NAME,
+	database: process.env.DB_NAME,
 });
 
-
 con.connect(function(err) {
-	if (err) throw err;
+	if (err) {
+		console.error('MySQL connection failed:', err.code || err.message);
+		process.exit(1);
+	}
+	console.log('MySQL connected');
 });
 
 module.exports = con;
