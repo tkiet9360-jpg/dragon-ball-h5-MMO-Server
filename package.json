@@ -5,7 +5,7 @@
   "description": "Dragon Ball H5 MMO Server",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node import-database.js",
     "test": "node -e \"process.exit(0)\""
   },
   "engines": {
