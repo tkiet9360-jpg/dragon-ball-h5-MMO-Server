@@ -1,11 +1,15 @@
-
-  "name": "TaiXiu",
-  "version": "0.0.1",
-  "description": "Server game by int04",
+{
+  "name": "dragon-ball-h5-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dragon Ball H5 MMO Server",
   "main": "server.js",
   "scripts": {
-    "start": "nodemon server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "test": "echo \"No tests specified\""
+  },
+  "engines": {
+    "node": "20.x"
   },
   "dependencies": {
     "@msgpack/msgpack": "^2.8.0",
@@ -36,7 +40,6 @@
     "mysql": "^2.18.1",
     "mysql2": "^2.2.5",
     "nacl-encrypt": "^1.0.2",
-    "nodejs-captcha": "^0.0.6",
     "os": "^0.1.2",
     "recluster": "^1.0.0",
     "redis": "^4.6.7",
@@ -50,11 +53,5 @@
     "tiny-msgpack": "^2.0.2",
     "validator": "^13.9.0",
     "zlib": "^1.0.5"
-  },
-  "devDependencies": {
-    "nodemon": "^2.0.22",
-    "webpack-cli": "^5.1.4"
-  },
-
-  "license": "ISC"
+  }
 }
