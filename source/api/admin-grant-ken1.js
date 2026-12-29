@@ -73,8 +73,13 @@ module.exports = function(app) {
             const row = rows[0];
             // Fail closed: if Redis cannot be checked, do not risk overwriting an online character.
             let onlinePlayer;
-            try { onlinePlayer = await redis.getPlayer(row.id); }
-            catch (_) {
+            try {
+                // Read through the Redis client directly. The legacy getPlayer()
+                // wrapper does not forward rejected Redis promises to its caller,
+                // which can leave an unhandled rejection and terminate a worker.
+                const onlineRaw = await redis.client.get('users:' + row.id);
+                onlinePlayer = onlineRaw ? JSON.parse(onlineRaw) : null;
+            } catch (_) {
                 return res.status(503).json({ ok: false, error: 'Không kiểm tra được trạng thái online; chưa thay đổi dữ liệu.' });
             }
             if (onlinePlayer) {
