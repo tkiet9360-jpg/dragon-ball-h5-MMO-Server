@@ -1,4 +1,4 @@
-let mysql = require('mysql');
+let mysql = require('mysql2');
 
 let con = mysql.createConnection({
 	host: process.env.DB_HOST || '127.0.0.1',
@@ -9,7 +9,7 @@ let con = mysql.createConnection({
 	ssl: {
 		rejectUnauthorized: true
 	},
-	connectTimeout: 15000,
+	connectTimeout: 20000,
 });
 
 con.connect(function(err) {
