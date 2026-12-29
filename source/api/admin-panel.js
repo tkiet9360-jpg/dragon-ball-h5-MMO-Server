@@ -25,7 +25,7 @@ function sendError(res, status, error) {
     return res.status(status).json({ ok: false, error });
 }
 
-const page = String.raw\`<!doctype html>
+const page = String.raw`<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101522"><title>Dragon Boy H5 • Admin</title>
 <style>
@@ -67,7 +67,7 @@ async function loadPlayers(){const q=$('playerQuery').value.trim();if(!q){$('pla
 async function loadItems(){const q=$('itemQuery').value.trim(),type=$('itemType').value;$('items').textContent='Đang tải...';try{const d=await api('/api/admin/items?q='+encodeURIComponent(q)+'&type='+encodeURIComponent(type));$('items').replaceChildren();if(!d.items.length){$('items').textContent='Không có vật phẩm phù hợp.';return}d.items.forEach(it=>{const el=document.createElement('div');el.className='entry'+(selectedItem&&String(selectedItem.id)===String(it.id)?' selected':'');const info=document.createElement('div');const strong=document.createElement('strong');strong.textContent=it.name+'  ['+it.id+']';const small=document.createElement('small');small.textContent=it.type==='trangbi'?'Trang bị • '+(it.type2||'')+' • '+(it.class||''):'Vật phẩm • '+(it.type2||'');info.append(strong,small);const b=document.createElement('button');b.textContent='Chọn';b.onclick=()=>{selectedItem=it;document.querySelectorAll('#items .entry').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');updateSelection()};el.append(info,b);$('items').append(el)})}catch(e){$('items').textContent=e.message}}
 $('searchPlayers').onclick=loadPlayers;$('playerQuery').addEventListener('keydown',e=>{if(e.key==='Enter')loadPlayers()});$('itemQuery').addEventListener('input',()=>{clearTimeout(window.itemTimer);window.itemTimer=setTimeout(loadItems,250)});$('itemType').onchange=loadItems;
 $('grant').onclick=async()=>{const quantity=Number($('quantity').value);if(!Number.isInteger(quantity)||quantity<1||quantity>999999){$('result').textContent='Số lượng phải từ 1 đến 999999.';return}if(!confirm('Cấp '+quantity+' × '+selectedItem.name+' cho '+selectedPlayer.name+'?'))return;$('grant').disabled=true;$('result').textContent='Đang cấp vật phẩm...';try{const d=await api('/api/admin/grant-item',{method:'POST',body:JSON.stringify({characterId:selectedPlayer.id,itemId:selectedItem.id,quantity})});$('result').textContent='THÀNH CÔNG\\n'+JSON.stringify(d,null,2);loadPlayers()}catch(e){$('result').textContent='CHƯA CẤP ĐƯỢC\\n'+e.message}finally{updateSelection()}};
-</script></body></html>\`;
+</script></body></html>`;
 
 module.exports = function(app) {
     app.get('/admin', (req, res) => res.set('Cache-Control', 'no-store').type('html').send(page));
