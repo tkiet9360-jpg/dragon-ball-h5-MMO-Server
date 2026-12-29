@@ -101,8 +101,36 @@ module.exports = function(app) {
                 chosen[slot] = baseItem;
             }
 
-            // Each equipped slot must point to an owned inventory-instance ID.
-            // Preserve all existing inventory entries and append seven new instances.
+            // Refuse a repeat grant when all seven slots already point to valid equipment.
+            const alreadyComplete = SLOTS.every(slot => {
+                const equipped = ruong.item.find(entry => entry.id == trangbi[slot]);
+                return equipped && equipped.active === 'trangbi' &&
+                    String(equipped.item) === String(chosen[slot].id);
+            });
+            if (alreadyComplete) {
+                return res.status(409).json({ ok: false, error: 'Ken1 đã có bộ trang bị này; không cấp trùng.' });
+            }
+
+            // Keep previously equipped items: move them back to the bag before replacing them.
+            const oldEquipped = [];
+            for (const slot of SLOTS) {
+                const oldId = trangbi[slot];
+                if (!oldId) continue;
+                const oldItem = ruong.item.find(entry => entry.id == oldId);
+                if (oldItem && oldItem.active === 'trangbi' && !oldEquipped.includes(oldItem)) {
+                    oldEquipped.push(oldItem);
+                }
+            }
+            const bagUsed = ruong.item.filter(entry => entry.active === 'hanhtrang').length;
+            if (bagUsed + oldEquipped.length > (Number(ruong.slot) || 20)) {
+                return res.status(409).json({ ok: false, error: 'Túi đồ không đủ chỗ để giữ lại trang bị cũ; chưa thay đổi dữ liệu.' });
+            }
+            for (const oldItem of oldEquipped) {
+                oldItem.active = 'hanhtrang';
+                oldItem.lastTime = Date.now();
+            }
+
+            // Each equipped slot points to an owned inventory-instance ID.
             const granted = [];
             for (const slot of SLOTS) {
                 const baseItem = chosen[slot];
