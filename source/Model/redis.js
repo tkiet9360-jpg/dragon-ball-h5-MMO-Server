@@ -580,6 +580,7 @@ module.exports = {
     send : send,
     getPlayer2 : getPlayer2,
     client : client,
+    listKeys : listKeys,
     getPlayer : getPlayer,
     setPlayer : setPlayer,
     delPlayer : delPlayer,
