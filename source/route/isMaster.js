@@ -4,7 +4,9 @@
 
 let cluster                         =           require("cluster");
 let http                            =           require("http");
-let numCPUs                         =           require("os").cpus().length;
+// Render free instances have limited CPU and outbound database connections.
+// Keep the game on one worker unless explicitly configured otherwise.
+let numCPUs                         =           Math.max(1, Number(process.env.WEB_CONCURRENCY || 1));
 let {setupMaster, setupWorker}      =           require("@socket.io/sticky");
 let {createAdapter, setupPrimary}   =           require("@socket.io/cluster-adapter");
 
