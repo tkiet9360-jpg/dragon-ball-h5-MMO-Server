@@ -15,6 +15,9 @@ module.exports = function(client,data)
     hanhTinh = hanhTinh >> 0;
     nhanVat = nhanVat >> 0;
     if(!tenNhanVat || !hanhTinh || !nhanVat) return false;
+
+    // Server lock: disable new character creation while ADMIN-only mode is active.
+    return client.noti('Máy chủ hiện chỉ cho phép ADMIN đăng nhập.');
     tenNhanVat = validator.escape(tenNhanVat);
     // tolow string
     tenNhanVat = tenNhanVat.toLowerCase();
