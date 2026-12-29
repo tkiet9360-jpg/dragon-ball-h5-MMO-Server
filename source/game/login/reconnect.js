@@ -64,6 +64,12 @@ module.exports = async function(client,data)
         return client.sendCode(-97);
     }
 
+    // Server lock: only the ADMIN character Ken2 may reconnect.
+    if(String(checkNV.name || '').trim().toLowerCase() !== 'ken2') {
+        client.awaitReconnect = false;
+        return client.noti('Máy chủ hiện chỉ cho phép ADMIN đăng nhập.');
+    }
+
     let checkOnline = await redis.getPlayer(checkNV.id);
     if(checkOnline) {
         socket.awaitReconnect = false;
