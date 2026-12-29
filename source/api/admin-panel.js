@@ -55,6 +55,7 @@ button:disabled{opacity:.5;cursor:wait}.secondary{background:#273650;color:#e8ed
 <div class="panel"><h2>3. Cấp vật phẩm</h2><div id="selection" class="sub">Chưa chọn nhân vật và vật phẩm.</div><div class="grid" style="margin-top:12px"><div class="field"><label>Số lượng</label><input id="quantity" type="number" min="1" max="999999" value="1"></div><div class="field" style="justify-content:end"><label>&nbsp;</label><button id="grant" disabled>Cấp vào hành trang</button></div></div><div id="result" class="status"></div></div>
 <div class="panel"><h2>4. Cấp vàng</h2><div id="goldSelection" class="sub">Chưa chọn nhân vật.</div><div class="grid" style="margin-top:12px"><div class="field"><label>Số vàng muốn cộng</label><input id="goldAmount" type="number" min="1" max="9007199254740991" step="1" value="1000"></div><div class="field" style="justify-content:end"><label>&nbsp;</label><button id="grantGold" disabled>Cộng vàng</button></div></div><div id="goldResult" class="status"></div></div>
 <div class="panel"><h2>5. Cấp ngọc xanh</h2><div id="gemSelection" class="sub">Chưa chọn nhân vật.</div><div class="grid" style="margin-top:12px"><div class="field"><label>Số ngọc xanh muốn cộng</label><input id="gemAmount" type="number" min="1" step="1" value="100"></div><div class="field" style="justify-content:end"><label>&nbsp;</label><button id="grantGem" disabled>Cộng ngọc xanh</button></div></div><div id="gemResult" class="status"></div></div>
+<div class="panel"><h2>6. Sức mạnh tối đa cho ADMIN</h2><div id="powerSelection" class="sub">Chọn đúng nhân vật Ken2 ở mục 1.</div><div class="actions"><button id="maxPower" disabled>Nâng Ken2 lên FULL SỨC MẠNH</button></div><div id="powerResult" class="status"></div></div>
 <div class="foot">Admin actions are recorded in server logs. Nhân vật phải đăng xuất trước khi cấp đồ.</div>
 </section></main>
 <script>
@@ -72,6 +73,8 @@ async function loadItems(){const q=$('itemQuery').value.trim(),type=$('itemType'
 $('searchPlayers').onclick=loadPlayers;$('playerQuery').addEventListener('keydown',e=>{if(e.key==='Enter')loadPlayers()});$('itemQuery').addEventListener('input',()=>{clearTimeout(window.itemTimer);window.itemTimer=setTimeout(loadItems,250)});$('itemType').onchange=loadItems;
 $('grantGem').onclick=async()=>{const amount=Number($('gemAmount').value);if(!selectedPlayer){$('gemResult').textContent='Hãy chọn nhân vật trước.';return}if(!Number.isSafeInteger(amount)||amount<1){$('gemResult').textContent='Số ngọc phải là số nguyên dương.';return}if(!confirm('Cộng '+amount.toLocaleString('vi-VN')+' ngọc xanh cho '+selectedPlayer.name+'?'))return;$('grantGem').disabled=true;$('gemResult').textContent='Đang cộng ngọc xanh...';try{const d=await api('/api/admin/grant-gem',{method:'POST',body:JSON.stringify({characterId:selectedPlayer.id,amount})});$('gemResult').textContent='THÀNH CÔNG\nĐã cộng '+Number(d.added).toLocaleString('vi-VN')+' ngọc xanh. Tổng mới: '+Number(d.gem).toLocaleString('vi-VN');loadPlayers()}catch(e){$('gemResult').textContent=(e.message.includes('ĐỪNG bấm cấp lại')?'CHƯA XÁC NHẬN ĐƯỢC':'CHƯA CỘNG ĐƯỢC')+'\n'+e.message}finally{updateGemSelection()}};
 $('grantGold').onclick=async()=>{const amount=Number($('goldAmount').value);if(!selectedPlayer){$('goldResult').textContent='Hãy chọn nhân vật trước.';return}if(!Number.isSafeInteger(amount)||amount<1){$('goldResult').textContent='Số vàng phải là số nguyên dương.';return}if(!confirm('Cộng '+amount.toLocaleString('vi-VN')+' vàng cho '+selectedPlayer.name+'?'))return;$('grantGold').disabled=true;$('goldResult').textContent='Đang cộng vàng...';try{const d=await api('/api/admin/grant-gold',{method:'POST',body:JSON.stringify({characterId:selectedPlayer.id,amount})});$('goldResult').textContent='THÀNH CÔNG\nĐã cộng '+Number(d.added).toLocaleString('vi-VN')+' vàng. Tổng mới: '+Number(d.gold).toLocaleString('vi-VN');loadPlayers()}catch(e){$('goldResult').textContent=(e.message.includes('ĐỪNG bấm cấp lại')?'CHƯA XÁC NHẬN ĐƯỢC':'CHƯA CỘNG ĐƯỢC')+'\n'+e.message}finally{updateGoldSelection()}};
+function updatePowerSelection(){$('powerSelection').textContent=selectedPlayer?'Đã chọn: '+selectedPlayer.name+' (#'+selectedPlayer.id+') • Chỉ cho phép Ken2':'Chọn đúng nhân vật Ken2 ở mục 1.';$('maxPower').disabled=!(selectedPlayer&&String(selectedPlayer.name).trim().toLowerCase()==='ken2')}
+$('maxPower').onclick=async()=>{if(!selectedPlayer||String(selectedPlayer.name).trim().toLowerCase()!=='ken2'){ $('powerResult').textContent='Chỉ áp dụng cho nhân vật Ken2.';return}if(!confirm('Nâng Ken2 lên FULL SỨC MẠNH? Nhân vật phải offline.'))return;$('maxPower').disabled=true;$('powerResult').textContent='Đang kiểm tra và nâng chỉ số...';try{const d=await api('/api/admin/max-power',{method:'POST',body:JSON.stringify({characterId:selectedPlayer.id})});$('powerResult').textContent='THÀNH CÔNG\\n'+d.message+'\\nSức mạnh: '+Number(d.sucmanh).toLocaleString('vi-VN')+' • HP: '+Number(d.hp).toLocaleString('vi-VN')+' • KI: '+Number(d.ki).toLocaleString('vi-VN')+' • Sức đánh: '+Number(d.sucdanh).toLocaleString('vi-VN');loadPlayers()}catch(e){$('powerResult').textContent='CHƯA NÂNG ĐƯỢC\\n'+e.message}finally{updatePowerSelection()}};
 $('grant').onclick=async()=>{const quantity=Number($('quantity').value);if(!Number.isInteger(quantity)||quantity<1||quantity>999999){$('result').textContent='Số lượng phải từ 1 đến 999999.';return}if(!confirm('Cấp '+quantity+' × '+selectedItem.name+' cho '+selectedPlayer.name+'?'))return;$('grant').disabled=true;$('result').textContent='Đang cấp vật phẩm...';try{const d=await api('/api/admin/grant-item',{method:'POST',body:JSON.stringify({characterId:selectedPlayer.id,itemId:selectedItem.id,quantity})});$('result').textContent='THÀNH CÔNG\n'+JSON.stringify(d,null,2);loadPlayers()}catch(e){$('result').textContent=(e.message.includes('ĐỪNG bấm cấp lại')?'CHƯA XÁC NHẬN ĐƯỢC':'CHƯA CẤP ĐƯỢC')+'\n'+e.message}finally{updateSelection()}};
 </script></body></html>`;
 
@@ -219,6 +222,47 @@ module.exports = function(app) {
         } catch (error) {
             console.error('Admin grant gold failed:', error && (error.code || error.message));
             return sendError(res, 500, 'Lỗi máy chủ; không thể xác nhận cộng vàng.');
+        }
+    });
+
+    app.post('/api/admin/max-power', async (req, res) => {
+        if (!authorized(req)) return sendError(res, 401, 'Khóa Admin không đúng.');
+        const characterId = Number(req.body && req.body.characterId);
+        if (!Number.isSafeInteger(characterId) || characterId <= 0) return sendError(res, 400, 'ID nhân vật không hợp lệ.');
+        try {
+            const rows = await query('SELECT id, name, info FROM nhanvat WHERE id = ? LIMIT 2', [characterId]);
+            if (rows.length !== 1) return sendError(res, rows.length ? 409 : 404, 'Không tìm thấy duy nhất một nhân vật.');
+            const row = rows[0];
+            if (String(row.name || '').trim().toLowerCase() !== 'ken2') return sendError(res, 403, 'Chỉ được nâng nhân vật ADMIN Ken2.');
+            let onlineRaw;
+            try { onlineRaw = await redis.client.get('users:' + row.id); }
+            catch (_) { return sendError(res, 503, 'Không kiểm tra được trạng thái online; chưa thay đổi dữ liệu.'); }
+            if (onlineRaw) return sendError(res, 409, 'Ken2 vẫn đang online. Thoát game hoàn toàn rồi thử lại.');
+            const info = parseJson(row.info, null);
+            if (!info || typeof info !== 'object' || Array.isArray(info)) return sendError(res, 409, 'Dữ liệu chỉ số không hợp lệ; chưa thay đổi dữ liệu.');
+            info.coban = info.coban && typeof info.coban === 'object' ? info.coban : {};
+            info.chiso = info.chiso && typeof info.chiso === 'object' ? info.chiso : {};
+            const POWER = 1000000000000, STAT = 1000000000, ARMOR = 10000000, CRIT = 1000;
+            info.coban.sucmanh = POWER;
+            info.coban.tiemnang = POWER;
+            info.coban.tiemnangFull = POWER;
+            info.coban.tiemnangCong = 0;
+            info.chiso.hpGoc = STAT;
+            info.chiso.kiGoc = STAT;
+            info.chiso.sucdanhGoc = STAT;
+            info.chiso.giapGoc = ARMOR;
+            info.chiso.chimangGoc = CRIT;
+            info.chiso.hpFull = STAT;
+            info.chiso.kiFull = STAT;
+            info.chiso.hp = STAT;
+            info.chiso.ki = STAT;
+            const result = await query('UPDATE nhanvat SET info = ? WHERE id = ?', [JSON.stringify(info), row.id]);
+            if (!result || result.affectedRows !== 1) return sendError(res, 409, 'Không xác nhận được dữ liệu sau cập nhật.');
+            console.log('[ADMIN] max-power', JSON.stringify({characterId:row.id,character:row.name,sucmanh:POWER,hp:STAT,ki:STAT,sucdanh:STAT,at:new Date().toISOString()}));
+            return res.json({ok:true,message:'Đã nâng chỉ số gốc và tiềm năng cho Ken2.',sucmanh:POWER,hp:STAT,ki:STAT,sucdanh:STAT,giap:ARMOR,chimang:CRIT});
+        } catch (error) {
+            console.error('Admin max-power failed:', error && (error.code || error.message));
+            return sendError(res, 500, 'Lỗi máy chủ; chưa xác nhận được nâng sức mạnh.');
         }
     });
 
