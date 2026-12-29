@@ -50,6 +50,17 @@ module.exports = function(app) {
             }
 
             const row = rows[0];
+
+            // Do not mutate a character while it is online: the game loop can
+            // overwrite Redis/MySQL with the in-memory player state.
+            const onlinePlayer = await redis.getPlayer(row.id);
+            if (onlinePlayer) {
+                return res.status(409).json({
+                    ok: false,
+                    error: 'Ken1 đang online. Hãy đăng xuất hoàn toàn rồi thử lại.'
+                });
+            }
+
             const info = JSON.parse(row.info || '{}');
             const heroClass = info && info.coban && info.coban.type;
             if (!['traidat', 'namek', 'saiyan'].includes(heroClass)) {
@@ -80,13 +91,6 @@ module.exports = function(app) {
                     err => err ? reject(err) : resolve()
                 );
             });
-
-            const cached = await redis.getPlayer(row.id);
-            if (cached) {
-                cached.tien = tien;
-                cached.trangbi = trangbi;
-                await redis.setPlayer(row.id, cached);
-            }
 
             return res.json({
                 ok: true,
