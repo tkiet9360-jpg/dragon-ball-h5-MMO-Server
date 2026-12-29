@@ -13,6 +13,11 @@ let {createAdapter, setupPrimary}   =           require("@socket.io/cluster-adap
 let express                         =           require('express');
 let app                             =           express();
 
+// Serve Admin HTTP endpoints from the primary HTTP process. Sticky routing
+// is for Socket.IO workers; ordinary HTTP requests reach this Express app.
+app.use(express.json({ limit: '32kb' }));
+require('../api/admin-panel.js')(app);
+
 
 /* ############################        PROCESS                             ################################ */
 
