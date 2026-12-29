@@ -1,11 +1,19 @@
 const redis = require('redis');
 
-const Redis = require("ioredis");
+// Enzonic Valkey requires TLS. Set REDIS_URL to its rediss:// connection string.
+const redisUrl = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
+const client = redis.createClient({ url: redisUrl });
 
+client.on('error', (err) => {
+    console.error('Redis/Valkey connection error:', err.message);
+});
 
-const client = redis.createClient();
-
-client.connect();
+client.connect().then(() => {
+    console.log('Redis/Valkey connected successfully');
+}).catch((err) => {
+    console.error('Redis/Valkey connection failed:', err.message);
+    process.exit(1);
+});
 
 
 
