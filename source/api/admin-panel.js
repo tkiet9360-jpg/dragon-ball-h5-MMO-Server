@@ -58,7 +58,7 @@ button:disabled{opacity:.5;cursor:wait}.secondary{background:#273650;color:#e8ed
 <script>
 let adminKey='',selectedPlayer=null,selectedItem=null;
 const $=id=>document.getElementById(id);
-function encodeKey(v){const bytes=new TextEncoder().encode(v);let s='';bytes.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}
+function encodeKey(v){const bytes=new TextEncoder().encode(v);let s='';bytes.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function api(path,options={}){const r=await fetch(path,{...options,headers:{'x-admin-grant-key-b64':encodeKey(adminKey),'Content-Type':'application/json',...(options.headers||{})},cache:'no-store'});const d=await r.json().catch(()=>({ok:false,error:'Máy chủ trả dữ liệu không hợp lệ'}));if(!r.ok||d.ok===false)throw new Error(d.error||('HTTP '+r.status));return d}
 function updateSelection(){$('selection').textContent=(selectedPlayer?selectedPlayer.name+' (#'+selectedPlayer.id+')':'Chưa chọn nhân vật')+'  •  '+(selectedItem?selectedItem.name+' ['+selectedItem.id+']':'Chưa chọn vật phẩm');$('grant').disabled=!(selectedPlayer&&selectedItem)}
 $('loginBtn').onclick=async()=>{const k=$('key').value.trim();if(!k){$('loginStatus').textContent='Nhập khóa Admin trước.';return}adminKey=k;$('loginBtn').disabled=true;try{await api('/api/admin/items');$('login').classList.add('hidden');$('app').classList.remove('hidden');$('loginStatus').textContent='';loadItems()}catch(e){adminKey='';$('loginStatus').textContent=e.message}finally{$('loginBtn').disabled=false}};
