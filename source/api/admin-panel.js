@@ -101,7 +101,7 @@ module.exports = function(app) {
         try {
             const rows = await query(
                 'SELECT nv.id, nv.uid, nv.name, nv.info, nv.tien, nv.ruong, n.username FROM nhanvat nv LEFT JOIN nick n ON n.id = nv.uid WHERE nv.name LIKE ? OR CAST(nv.id AS CHAR) = ? OR n.username LIKE ? ORDER BY nv.id DESC LIMIT 40',
-                ['%' + q.replace(/[\\%_]/g, '\\['%' + q.replace(/[\\%_]/g, '\\$&') + '%', q]') + '%', q, '%' + q.replace(/[\\%_]/g, '\\['%' + q.replace(/[\\%_]/g, '\\$&') + '%', q]') + '%']
+                ['%' + q + '%', q, '%' + q + '%']
             );
             const characters = rows.map(row => {
                 const tien = parseJson(row.tien, {});
