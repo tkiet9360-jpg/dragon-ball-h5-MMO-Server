@@ -13,31 +13,31 @@ let cuonghoa = function(socket,data)
         return false;
     }
     socket.dangnangcap = 1;
-    if(!idvp || !iditem) return console.log('Không có id vp hoặc id item');
+    if(!idvp || !iditem) { socket.dangnangcap = 0; return socket.noti('Thiếu trang bị hoặc đá nâng cấp.'); }
 
-    if(socket.uid <=0) return false;
+    if(socket.uid <=0) { socket.dangnangcap = 0; return false; }
 
     let my = socket.my; 
 
-    if(!my) return false;
+    if(!my) { socket.dangnangcap = 0; return false; }
 
     let trangbi = my.ruong.item.find(e=>e.id == idvp);
-    if(!trangbi) return console.log('Không có trang bị này');
+    if(!trangbi) { socket.dangnangcap = 0; return socket.noti('Không tìm thấy trang bị đã chọn.'); }
 
     let da = my.ruong.item.find(e=>e.id == iditem);
-    if(!da) return socket.noti('Bạn đã hết đá');
+    if(!da) { socket.dangnangcap = 0; return socket.noti('Bạn đã hết đá nâng cấp.'); }
 
 
     let infoTrangbi = item.find(e=>e.id == trangbi.item);
-    if(!infoTrangbi) return console.log('Không có trang bị này trong csdl');
+    if(!infoTrangbi) { socket.dangnangcap = 0; return socket.noti('Dữ liệu trang bị không hợp lệ.'); }
 
     let infoDa = item.find(e=>e.id == da.item);
-    if(!infoDa) return console.log('Không có đá này trong csdl');
+    if(!infoDa) { socket.dangnangcap = 0; return socket.noti('Dữ liệu đá nâng cấp không hợp lệ.'); }
 
-    if(infoTrangbi.type != 'trangbi') return console.log('Không phải trang bị');
-    if(infoDa.type != 'item') return console.log('Không phải đá');
+    if(infoTrangbi.type != 'trangbi') { socket.dangnangcap = 0; return socket.noti('Vật phẩm được chọn không phải trang bị.'); }
+    if(infoDa.type != 'item' || infoDa.type2 != 'danangcap' || !infoDa.type3) { socket.dangnangcap = 0; return socket.noti('Vật phẩm được chọn không phải đá nâng cấp hợp lệ.'); }
 
-    if(infoTrangbi.type2 != infoDa.type3) return console.log('Không phải đá của trang bị này');
+    if(infoTrangbi.type2 != infoDa.type3) { socket.dangnangcap = 0; return socket.noti('Loại đá không phù hợp với trang bị này.'); }
 
     if(infoTrangbi.level >= 7) {
         socket.dangnangcap = 0;
@@ -143,6 +143,10 @@ let cuonghoa = function(socket,data)
             da : infoDa.avatar,
         },'cuonghoa');
         socket.dangnangcap = 0;
+    }).catch(err => {
+        socket.dangnangcap = 0;
+        console.log('Lỗi lưu nâng cấp:', err);
+        socket.noti('Không thể lưu kết quả nâng cấp. Vui lòng thử lại.');
     });
 
 }
