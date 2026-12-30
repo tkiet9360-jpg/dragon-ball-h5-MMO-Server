@@ -282,12 +282,17 @@ function encodeKey(v){const bytes=new TextEncoder().encode(v);let s='';bytes.for
     app.post('/api/admin/recover-kanisawa', async function(req, res) {
         if (!authorized(req)) return sendError(res, 401, 'Khóa Admin không đúng.');
         try {
-            const accounts = await query('SELECT id, username FROM nick WHERE username = ? LIMIT 2', ['kanisawa']);
-            if (accounts.length !== 1) return sendError(res, accounts.length ? 409 : 404, accounts.length ? 'Có nhiều bản ghi tài khoản kanisawa; dừng để tránh sửa nhầm.' : 'Không tìm thấy tài khoản kanisawa.');
-            const account = accounts[0];
-            const characters = await query('SELECT id, name FROM nhanvat WHERE uid = ? AND name = ? LIMIT 2', [account.id, 'Ken2']);
-            if (characters.length !== 1) return sendError(res, characters.length ? 409 : 404, characters.length ? 'Có nhiều nhân vật Ken2 gắn với tài khoản; dừng để tránh sửa nhầm.' : 'Tài khoản kanisawa không liên kết với nhân vật Ken2; không thay đổi dữ liệu.');
+            // Resolve the character first, then inspect its linked account.
+            // This avoids assuming the account username is stored exactly as typed.
+            const characters = await query('SELECT id, uid, name FROM nhanvat WHERE name = ? LIMIT 3', ['Ken2']);
+            if (characters.length !== 1) return sendError(res, characters.length ? 409 : 404, characters.length ? 'Có nhiều nhân vật tên Ken2; dừng để tránh sửa nhầm. Hãy dùng Admin tìm đúng nhân vật.' : 'Không tìm thấy nhân vật Ken2 trong bảng nhanvat.');
             const character = characters[0];
+            const accounts = await query('SELECT id, username FROM nick WHERE id = ? LIMIT 2', [character.uid]);
+            if (accounts.length !== 1) return sendError(res, 404, 'Đã tìm thấy Ken2 nhưng không tìm thấy đúng tài khoản liên kết trong bảng nick; chưa thay đổi dữ liệu.');
+            const account = accounts[0];
+            if (String(account.username || '').toLowerCase() !== 'kanisawa') {
+                return sendError(res, 409, 'Ken2 hiện liên kết với tài khoản "' + String(account.username || '(trống)') + '", không phải kanisawa. Chưa đổi mật khẩu. Hãy xác nhận đúng tài khoản trước khi tiếp tục.');
+            }
             let onlineRaw;
             try { onlineRaw = await redis.client.get('users:' + character.id); }
             catch (_) { return sendError(res, 503, 'Không kiểm tra được trạng thái online; chưa thay đổi mật khẩu.'); }
