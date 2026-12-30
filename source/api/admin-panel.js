@@ -68,7 +68,7 @@ function updateGoldSelection(){$('goldSelection').textContent=selectedPlayer?'Nh
 function updateGemSelection(){$('gemSelection').textContent=selectedPlayer?'Nhân vật: '+selectedPlayer.name+' (#'+selectedPlayer.id+')':'Chưa chọn nhân vật.';$('grantGem').disabled=!selectedPlayer}
 $('loginBtn').onclick=async()=>{const k=$('key').value.trim();if(!k){$('loginStatus').textContent='Nhập khóa Admin trước.';return}adminKey=k;$('loginBtn').disabled=true;try{await api('/api/admin/items');$('login').classList.add('hidden');$('app').classList.remove('hidden');$('loginStatus').textContent='';loadItems()}catch(e){adminKey='';$('loginStatus').textContent=e.message}finally{$('loginBtn').disabled=false}};
 $('logout').onclick=()=>{adminKey='';selectedPlayer=null;selectedItem=null;updateSelection();updateGoldSelection();updateGemSelection();updatePowerSelection();$('app').classList.add('hidden');$('login').classList.remove('hidden');$('key').value=''};
-async function loadPlayers(){const q=$('playerQuery').value.trim();if(!q){$('players').textContent='Nhập tên hoặc ID nhân vật.';return}$('players').textContent='Đang tìm...';try{const d=await api('/api/admin/characters?q='+encodeURIComponent(q));$('players').replaceChildren();if(!d.characters.length){$('players').textContent='Không tìm thấy nhân vật.';return}d.characters.forEach(p=>{const el=document.createElement('div');el.className='entry'+(selectedPlayer&&selectedPlayer.id===p.id?' selected':'');const info=document.createElement('div');const strong=document.createElement('strong');strong.textContent=p.name+'  (#'+p.id+')';const small=document.createElement('small');small.textContent='Tài khoản: '+p.uid+' • Vàng: '+p.gold+' • Ngọc xanh: '+p.gem+' • Túi: '+p.inventoryCount+' món';info.append(strong,small);const b=document.createElement('button');b.textContent='Chọn';b.onclick=()=>{selectedPlayer=p;document.querySelectorAll('#players .entry').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');updateSelection();updateGoldSelection();updateGemSelection();updatePowerSelection()};el.append(info,b);$('players').append(el)})}catch(e){$('players').textContent=e.message}}
+async function loadPlayers(){const q=$('playerQuery').value.trim();if(!q){$('players').textContent='Nhập tên hoặc ID nhân vật.';return}$('players').textContent='Đang tìm...';try{const d=await api('/api/admin/characters?q='+encodeURIComponent(q));$('players').replaceChildren();if(!d.characters.length){$('players').textContent='Không tìm thấy nhân vật.';return}d.characters.forEach(p=>{const el=document.createElement('div');el.className='entry'+(selectedPlayer&&selectedPlayer.id===p.id?' selected':'');const info=document.createElement('div');const strong=document.createElement('strong');strong.textContent=p.name+'  (#'+p.id+')';const small=document.createElement('small');small.textContent='Tài khoản: '+(p.username||p.uid)+' • Vàng: '+p.gold+' • Ngọc xanh: '+p.gem+' • Túi: '+p.inventoryCount+' món';info.append(strong,small);const b=document.createElement('button');b.textContent='Chọn';b.onclick=()=>{selectedPlayer=p;document.querySelectorAll('#players .entry').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');updateSelection();updateGoldSelection();updateGemSelection();updatePowerSelection()};el.append(info,b);$('players').append(el)})}catch(e){$('players').textContent=e.message}}
 async function loadItems(){const q=$('itemQuery').value.trim(),type=$('itemType').value;$('items').textContent='Đang tải...';try{const d=await api('/api/admin/items?q='+encodeURIComponent(q)+'&type='+encodeURIComponent(type));$('items').replaceChildren();if(!d.items.length){$('items').textContent='Không có vật phẩm phù hợp.';return}d.items.forEach(it=>{const el=document.createElement('div');el.className='entry'+(selectedItem&&String(selectedItem.id)===String(it.id)?' selected':'');const info=document.createElement('div');const strong=document.createElement('strong');strong.textContent=it.name+'  ['+it.id+']';const small=document.createElement('small');small.textContent=it.type==='trangbi'?'Trang bị • '+(it.type2||'')+' • '+(it.class||''):'Vật phẩm • '+(it.type2||'');info.append(strong,small);const b=document.createElement('button');b.textContent='Chọn';b.onclick=()=>{selectedItem=it;document.querySelectorAll('#items .entry').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');updateSelection()};el.append(info,b);$('items').append(el)})}catch(e){$('items').textContent=e.message}}
 $('searchPlayers').onclick=loadPlayers;$('playerQuery').addEventListener('keydown',e=>{if(e.key==='Enter')loadPlayers()});$('itemQuery').addEventListener('input',()=>{clearTimeout(window.itemTimer);window.itemTimer=setTimeout(loadItems,250)});$('itemType').onchange=loadItems;
 $('grantGem').onclick=async()=>{const amount=Number($('gemAmount').value);if(!selectedPlayer){$('gemResult').textContent='Hãy chọn nhân vật trước.';return}if(!Number.isSafeInteger(amount)||amount<1){$('gemResult').textContent='Số ngọc phải là số nguyên dương.';return}if(!confirm('Cộng '+amount.toLocaleString('vi-VN')+' ngọc xanh cho '+selectedPlayer.name+'?'))return;$('grantGem').disabled=true;$('gemResult').textContent='Đang cộng ngọc xanh...';try{const d=await api('/api/admin/grant-gem',{method:'POST',body:JSON.stringify({characterId:selectedPlayer.id,amount})});$('gemResult').textContent='THÀNH CÔNG\nĐã cộng '+Number(d.added).toLocaleString('vi-VN')+' ngọc xanh. Tổng mới: '+Number(d.gem).toLocaleString('vi-VN');loadPlayers()}catch(e){$('gemResult').textContent=(e.message.includes('ĐỪNG bấm cấp lại')?'CHƯA XÁC NHẬN ĐƯỢC':'CHƯA CỘNG ĐƯỢC')+'\n'+e.message}finally{updateGemSelection()}};
@@ -100,8 +100,8 @@ module.exports = function(app) {
         if (!q) return sendError(res, 400, 'Nhập tên hoặc ID nhân vật.');
         try {
             const rows = await query(
-                'SELECT id, uid, name, info, tien, ruong FROM nhanvat WHERE name LIKE ? OR CAST(id AS CHAR) = ? ORDER BY id DESC LIMIT 40',
-                ['%' + q.replace(/[\\%_]/g, '\\$&') + '%', q]
+                'SELECT nv.id, nv.uid, nv.name, nv.info, nv.tien, nv.ruong, n.username FROM nhanvat nv LEFT JOIN nick n ON n.id = nv.uid WHERE nv.name LIKE ? OR CAST(nv.id AS CHAR) = ? OR n.username LIKE ? ORDER BY nv.id DESC LIMIT 40',
+                ['%' + q.replace(/[\\%_]/g, '\\['%' + q.replace(/[\\%_]/g, '\\$&') + '%', q]') + '%', q, '%' + q.replace(/[\\%_]/g, '\\['%' + q.replace(/[\\%_]/g, '\\$&') + '%', q]') + '%']
             );
             const characters = rows.map(row => {
                 const tien = parseJson(row.tien, {});
@@ -276,17 +276,31 @@ function encodeKey(v){const bytes=new TextEncoder().encode(v);let s='';bytes.for
     app.post('/api/admin/recover-kanisawa', async function(req, res) {
         if (!authorized(req)) return sendError(res, 401, 'Khóa Admin không đúng.');
         try {
-            // Resolve the character first, then inspect its linked account.
-            // This avoids assuming the account username is stored exactly as typed.
-            const characters = await query('SELECT id, uid, name FROM nhanvat WHERE name = ? LIMIT 3', ['Ken2']);
-            if (characters.length !== 1) return sendError(res, characters.length ? 409 : 404, characters.length ? 'Có nhiều nhân vật tên Ken2; dừng để tránh sửa nhầm. Hãy dùng Admin tìm đúng nhân vật.' : 'Không tìm thấy nhân vật Ken2 trong bảng nhanvat.');
-            const character = characters[0];
-            const accounts = await query('SELECT id, username FROM nick WHERE id = ? LIMIT 2', [character.uid]);
-            if (accounts.length !== 1) return sendError(res, 404, 'Đã tìm thấy Ken2 nhưng không tìm thấy đúng tài khoản liên kết trong bảng nick; chưa thay đổi dữ liệu.');
-            const account = accounts[0];
-            if (String(account.username || '').toLowerCase() !== 'kanisawa') {
-                return sendError(res, 409, 'Ken2 hiện liên kết với tài khoản "' + String(account.username || '(trống)') + '", không phải kanisawa. Chưa đổi mật khẩu. Hãy xác nhận đúng tài khoản trước khi tiếp tục.');
+            // Resolve account and character together, ignoring accidental case/space differences.
+            // Never reset unless exactly one row proves kanisawa is linked to Ken2.
+            const matches = await query(
+                'SELECT n.id AS accountId, n.username, c.id AS characterId, c.name AS characterName FROM nick n LEFT JOIN nhanvat c ON c.uid = n.id WHERE LOWER(TRIM(n.username)) = LOWER(?) OR LOWER(TRIM(c.name)) = LOWER(?) LIMIT 20',
+                ['kanisawa', 'Ken2']
+            );
+            const accountRows = matches.filter(row => String(row.username || '').trim().toLowerCase() === 'kanisawa');
+            const characterRows = matches.filter(row => String(row.characterName || '').trim().toLowerCase() === 'ken2');
+            const exact = matches.filter(row =>
+                String(row.username || '').trim().toLowerCase() === 'kanisawa' &&
+                String(row.characterName || '').trim().toLowerCase() === 'ken2'
+            );
+            if (exact.length !== 1 || accountRows.length !== 1 || characterRows.length !== 1) {
+                if (accountRows.length && !accountRows.some(row => String(row.characterName || '').trim().toLowerCase() === 'ken2')) {
+                    const linked = accountRows.map(row => row.characterName || '(chưa có nhân vật)').join(', ');
+                    return sendError(res, 409, 'Đã tìm thấy tài khoản kanisawa nhưng nhân vật liên kết hiện là: ' + linked + '. Chưa đổi mật khẩu để tránh nhầm dữ liệu.');
+                }
+                if (characterRows.length && !characterRows.some(row => String(row.username || '').trim().toLowerCase() === 'kanisawa')) {
+                    const linked = characterRows.map(row => row.username || '(không có tài khoản)').join(', ');
+                    return sendError(res, 409, 'Đã tìm thấy Ken2 nhưng nhân vật đang liên kết với tài khoản: ' + linked + '. Chưa đổi mật khẩu.');
+                }
+                return sendError(res, 409, 'Dữ liệu tài khoản/nhân vật chưa khớp duy nhất kanisawa ↔ Ken2. Chưa thay đổi mật khẩu; hãy dùng tìm kiếm Admin để xác minh.');
             }
+            const character = { id: exact[0].characterId, uid: exact[0].accountId, name: exact[0].characterName };
+            const account = { id: exact[0].accountId, username: exact[0].username };
             let onlineRaw;
             try { onlineRaw = await redis.client.get('users:' + character.id); }
             catch (_) { return sendError(res, 503, 'Không kiểm tra được trạng thái online; chưa thay đổi mật khẩu.'); }
