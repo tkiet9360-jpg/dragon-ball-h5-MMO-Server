@@ -1,5 +1,7 @@
 let mysql = require('mysql2');
 
+const sslEnabled = String(process.env.DB_SSL || 'true').toLowerCase() !== 'false';
+
 let con = mysql.createConnection({
 	host: process.env.DB_HOST || '127.0.0.1',
 	port: Number(process.env.DB_PORT || 3306),
@@ -8,6 +10,7 @@ let con = mysql.createConnection({
 	database: process.env.DB_NAME,
 	allowPublicKeyRetrieval: true,
 	connectTimeout: 20000,
+	...(sslEnabled ? { ssl: {} } : {}),
 });
 
 con.connect(function(err) {
