@@ -82,13 +82,7 @@ module.exports = function(app) {
     app.get('/admin', (req, res) => res.set('Cache-Control', 'no-store').type('html').send(page));
 
     app.get('/api/admin/items', (req, res) => {
-        const expectedKey = process.env.ADMIN_GRANT_KEY || '';
-        const suppliedKey = req.body && typeof req.body.adminKey === 'string' ? req.body.adminKey : '';
-        const expectedBytes = Buffer.from(expectedKey, 'utf8');
-        const suppliedBytes = Buffer.from(suppliedKey, 'utf8');
-        if (expectedBytes.length < 32 || expectedBytes.length !== suppliedBytes.length || !crypto.timingSafeEqual(expectedBytes, suppliedBytes)) {
-            return sendError(res, 401, 'Khóa Admin không đúng.');
-        }
+        if (!authorized(req)) return sendError(res, 401, 'Khóa Admin không đúng.');
         const q = String(req.query.q || '').trim().toLowerCase().slice(0, 80);
         const type = String(req.query.type || '').trim();
         const allowed = ['item', 'trangbi'];
