@@ -71,12 +71,7 @@ module.exports = async function(socket,data)
             return false;
         }
 
-        // Server lock: only the ADMIN character Ken2 may log in.
-        if(String(checkNv.name || '').trim().toLowerCase() !== 'ken2') {
-            socket.awaitLogin = false;
-            return socket.noti('Máy chủ hiện chỉ cho phép ADMIN đăng nhập.');
-        }
-        
+
         let checkOnline = await redis.getPlayer(checkNv.id);
         if(checkOnline) {
             socket.awaitLogin = false;
