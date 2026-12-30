@@ -18,7 +18,10 @@ module.exports = function(socket,data)
         
         let my = socket.my;
 
-        if(!my) return console.log('Không tìm thấy người dùng');
+        if(!my) {
+            socket.awaitUsedItem = false;
+            return console.log('Không tìm thấy người dùng');
+        }
         let myItem = my.ruong.item.find(e=>e.id == id  );
         if(!myItem) {
             socket.awaitUsedItem = false;
@@ -105,8 +108,19 @@ module.exports = function(socket,data)
             if(infoItem.type2 == 'sachvo') {
                 return sachvo(socket,my,infoItem);
             }
-            socket.sendCode(6);
+            // Upgrade stones and crystal stars are materials, not consumables.
+            // They must be selected in NPC Uron's upgrade interface so the
+            // server can validate the equipment, quantity and currency first.
+            if(infoItem.type2 == 'danangcap') {
+                socket.awaitUsedItem = false;
+                return socket.noti('Đây là đá nâng cấp. Hãy đến NPC Uron, chọn Nâng cấp → Hành trang, rồi chọn trang bị và đá phù hợp.');
+            }
+            if(infoItem.thuoctinh && infoItem.value !== undefined) {
+                socket.awaitUsedItem = false;
+                return socket.noti('Đây là Sao pha lê. Hãy đến NPC Uron, chọn Ép sao → Hành trang, rồi chọn trang bị và Sao pha lê.');
+            }
             socket.awaitUsedItem = false;
+            return socket.noti('Vật phẩm này không thể sử dụng trực tiếp.');
         }
 
 
@@ -118,6 +132,8 @@ module.exports = function(socket,data)
     }
     catch(e) 
     {
-        console.log(e)
+        socket.awaitUsedItem = false;
+        console.log('Lỗi sử dụng vật phẩm:', e);
+        return false;
     }
 }
