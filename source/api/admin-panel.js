@@ -266,4 +266,37 @@ module.exports = function(app) {
         }
     });
 
+
+    // One-time recovery for the existing kanisawa account; never changes character data.
+    app.get('/recover-kanisawa', function(req, res) {
+        res.type('html').send(String.raw\`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Khôi phục tài khoản</title><body style="font:16px system-ui;max-width:480px;margin:30px auto;padding:18px;background:#101522;color:#fff"><h2>Khôi phục kanisawa</h2><p>Chỉ đặt lại mật khẩu tài khoản kanisawa khi nhân vật Ken2 được liên kết chính xác. Không thay đổi dữ liệu nhân vật.</p><input id="key" type="password" placeholder="Khóa Admin" style="box-sizing:border-box;width:100%;padding:13px;margin:8px 0"><button id="go" style="padding:13px;width:100%">Khôi phục mật khẩu tạm</button><pre id="out" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><script>
+function enc(v){const b=new TextEncoder().encode(v);let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}
+document.getElementById('go').onclick=async()=>{const b=document.getElementById('go'),o=document.getElementById('out');b.disabled=true;o.textContent='Đang kiểm tra tài khoản và nhân vật...';try{const r=await fetch('/api/admin/recover-kanisawa',{method:'POST',headers:{'x-admin-grant-key-b64':enc(document.getElementById('key').value.trim())}});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));o.textContent='KHÔI PHỤC THÀNH CÔNG\\nTài khoản: '+d.username+'\\nNhân vật: '+d.character+'\\nMật khẩu tạm: '+d.temporaryPassword+'\\n\\nHãy lưu mật khẩu này và đăng nhập ngay, sau đó đổi mật khẩu.'}catch(e){o.textContent='Chưa khôi phục: '+e.message}finally{b.disabled=false}};
+</script></body></html>\`);
+    });
+    app.post('/api/admin/recover-kanisawa', async function(req, res) {
+        if (!authorized(req)) return sendError(res, 401, 'Khóa Admin không đúng.');
+        try {
+            const accounts = await query('SELECT id, username FROM nick WHERE username = ? LIMIT 2', ['kanisawa']);
+            if (accounts.length !== 1) return sendError(res, accounts.length ? 409 : 404, accounts.length ? 'Có nhiều bản ghi tài khoản kanisawa; dừng để tránh sửa nhầm.' : 'Không tìm thấy tài khoản kanisawa.');
+            const account = accounts[0];
+            const characters = await query('SELECT id, name FROM nhanvat WHERE uid = ? AND name = ? LIMIT 2', [account.id, 'Ken2']);
+            if (characters.length !== 1) return sendError(res, characters.length ? 409 : 404, characters.length ? 'Có nhiều nhân vật Ken2 gắn với tài khoản; dừng để tránh sửa nhầm.' : 'Tài khoản kanisawa không liên kết với nhân vật Ken2; không thay đổi dữ liệu.');
+            const character = characters[0];
+            let onlineRaw;
+            try { onlineRaw = await redis.client.get('users:' + character.id); }
+            catch (_) { return sendError(res, 503, 'Không kiểm tra được trạng thái online; chưa thay đổi mật khẩu.'); }
+            if (onlineRaw) return sendError(res, 409, 'Ken2 đang online. Hãy thoát game hoàn toàn rồi thử khôi phục lại.');
+            const temporaryPassword = crypto.randomBytes(9).toString('hex');
+            const passwordHash = crypto.createHash('md5').update(temporaryPassword, 'utf8').digest('hex');
+            const result = await query('UPDATE nick SET password = ? WHERE id = ? AND username = ?', [passwordHash, account.id, 'kanisawa']);
+            if (!result || result.affectedRows !== 1) return sendError(res, 409, 'Không xác nhận được đúng một tài khoản đã cập nhật.');
+            console.log('[ADMIN] recover-login', JSON.stringify({username:'kanisawa',character:'Ken2',characterId:character.id,at:new Date().toISOString()}));
+            return res.json({ok:true,username:'kanisawa',character:'Ken2',temporaryPassword});
+        } catch (error) {
+            console.error('Admin recover kanisawa failed:', error && (error.code || error.message));
+            return sendError(res, 500, 'Lỗi máy chủ; chưa xác nhận được khôi phục mật khẩu.');
+        }
+    });
+
 };
