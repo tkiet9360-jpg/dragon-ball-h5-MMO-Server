@@ -141,11 +141,11 @@ let getDataSell = function(socket,data)
         return console.log('Không tìm thấy uid');
     }
     let itembag = my.ruong.item.find(e => e.id == idbag);
-    let itembase = item.find(e => e.id == itembag.item);
     if(!itembag) {
         socket.awaitSell = false;
         return console.log('Không có itembag');
     }
+    let itembase = item.find(e => e.id == itembag.item);
     if(!itembase) {
         socket.awaitSell = false;
         return console.log('Không có itembase');
