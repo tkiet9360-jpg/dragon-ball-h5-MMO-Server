@@ -324,6 +324,14 @@ let data_shop = [
     {idvp : 263, buy: 160, sell : 0, type : 'zeni'},
     {idvp : 264, buy: 170, sell : 0, type : 'zeni'},
 
+    // Vật phẩm nâng cấp: mua bằng vàng (zeni), không bán ngược lại
+    {idvp : 161, buy: 50000, sell : -1, type : 'zeni'}, // Đá ruby - áo
+    {idvp : 162, buy: 50000, sell : -1, type : 'zeni'}, // Đá titan - quần
+    {idvp : 163, buy: 50000, sell : -1, type : 'zeni'}, // Đá thạch anh - găng
+    {idvp : 164, buy: 50000, sell : -1, type : 'zeni'}, // Đá thạch lam - giày
+    {idvp : 165, buy: 50000, sell : -1, type : 'zeni'}, // Đá lục bảo - rada
+    {idvp : 166, buy: 100000, sell : -1, type : 'zeni'}, // Sao pha lê
+
 ];
 
 module.exports = data_shop;
