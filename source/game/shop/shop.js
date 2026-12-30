@@ -14,6 +14,9 @@ let getDataShop = function(socket,data)
     if(!idshop) return console.log('Không tìm tháy id shop');
     let shop = catlog.find(e => e.id == idshop);
     if(!shop) return console.log('Không có sp nào');
+    // Remember the shop opened on this socket so clients cannot purchase
+    // arbitrary catalog items by sending a forged item id.
+    socket.currentShopId = shop.id;
 
     
     
@@ -40,13 +43,21 @@ let getDataBuy = function(socket,data)
         socket.awaitBuy = false;
         return console.log('Không tìm thấy uid');
     }
-    let idshop = data; // id shop
-    let datashop = data_shop.find(e => e.idvp == idshop);
+    let idshop = Number(data); // item id
+    let currentShop = catlog.find(e => e.id == socket.currentShopId);
+    let isListed = currentShop && currentShop.data.some(category =>
+        Array.isArray(category.list) && category.list.some(id => Number(id) === idshop)
+    );
+    if(!isListed) {
+        socket.awaitBuy = false;
+        return console.log('Vật phẩm không thuộc cửa hàng đang mở');
+    }
+    let datashop = data_shop.find(e => Number(e.idvp) === idshop);
     if(!datashop) {
         socket.awaitBuy = false;
         return console.log('Không có sp nào trong shop');
     }
-    let itembase = item.find(e => e.id == idshop);
+    let itembase = item.find(e => Number(e.id) === idshop);
     if(!itembase) {
         socket.awaitBuy = false;
         return console.log('Không có item nào trong cơ sở dữ liệu');
@@ -110,17 +121,20 @@ let getDataBuy = function(socket,data)
         my = userVP;
 
     }
-    socket.awaitBuy = false;
-
-
     my.tien[datashop.type] = my.tien[datashop.type]*1 - datashop.buy*1;
 
+    // Keep the lock until persistence finishes to prevent duplicate purchases.
     redis.setPlayer(my).then(() => {
         socket.send({
             _s2 : string.az(6,10),
             _1 : my.ruong,
             _2 : my.tien,
         });
+    }).catch(error => {
+        console.log('Lỗi lưu giao dịch mua vật phẩm:', error);
+        socket.sendCode(1511);
+    }).finally(() => {
+        socket.awaitBuy = false;
     });
 
 
@@ -139,6 +153,10 @@ let getDataSell = function(socket,data)
     if(!my) {
         socket.awaitSell = false;
         return console.log('Không tìm thấy uid');
+    }
+    if(!my.ruong || !Array.isArray(my.ruong.item) || !my.tien) {
+        socket.awaitSell = false;
+        return console.log('Dữ liệu túi đồ hoặc tiền không hợp lệ');
     }
     let itembag = my.ruong.item.find(e => e.id == idbag);
     if(!itembag) {
@@ -165,7 +183,6 @@ let getDataSell = function(socket,data)
         return console.log('Item này ko thể bán');
     }
 
-    socket.awaitSell = false;
     let cost = datashop.sell || 1;
     cost = cost < 1 ? 1 : cost;
     let tiennhan = cost*itembag.soluong;
@@ -181,6 +198,11 @@ let getDataSell = function(socket,data)
             _2 : my.tien,
             _3 : tiennhan,
         });
+    }).catch(error => {
+        console.log('Lỗi lưu giao dịch bán vật phẩm:', error);
+        socket.sendCode(1511);
+    }).finally(() => {
+        socket.awaitSell = false;
     });
 
 
