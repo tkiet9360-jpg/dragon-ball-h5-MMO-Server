@@ -16,6 +16,7 @@ module.exports = function(client,data)
     hanhTinh = hanhTinh >> 0;
     nhanVat = nhanVat >> 0;
     if(!tenNhanVat || !hanhTinh || !nhanVat) return false;
+    if(client.creatingCharacter) return false;
 
 tenNhanVat = validator.escape(tenNhanVat);
     // tolow string
@@ -26,9 +27,17 @@ tenNhanVat = validator.escape(tenNhanVat);
     if(hanhTinh <1 || hanhTinh >3) return client.sendCode(-850);
     if(nhanVat <1 || nhanVat >3) return client.sendCode(-840);
 
+    client.creatingCharacter = true;
     mysqli.query("SELECT `id` FROM `nhanvat` WHERE `name` = ? LIMIT 1",[tenNhanVat],function(err,rows_){
-        if(err) throw err;
-        if(rows_.length >=1) return client.sendCode(-830);
+        if(err) {
+            client.creatingCharacter = false;
+            console.error('Kiem tra ten nhan vat that bai:', err.code || err.message);
+            return;
+        }
+        if(rows_.length >=1) {
+            client.creatingCharacter = false;
+            return client.sendCode(-830);
+        }
 
         let username = "new"+string.az(10);
         let password = string.az(10);
@@ -45,6 +54,7 @@ tenNhanVat = validator.escape(tenNhanVat);
             // insert to table nhanvat
             mysqli.query("INSERT INTO `nhanvat` (`uid`,`server`,`name`) VALUES (?,?,?)",[uid,server,tenNhanVat],function(err,rows2){
                 if(err || !rows2 || !rows2.insertId) {
+                    client.creatingCharacter = false;
                     console.error('Tao nhan vat that bai:', err && (err.code || err.message));
                     return;
                 }
@@ -128,7 +138,6 @@ tenNhanVat = validator.escape(tenNhanVat);
                 my.info.coban.khoidau = nhanVat;
                 my.id = rows2.insertId;
                 my = string.info(my);
-                my = string.update(my) || my;
 
                 const values = [
                     JSON.stringify(my.tien), JSON.stringify(my.used), JSON.stringify(my.eff),
@@ -137,13 +146,19 @@ tenNhanVat = validator.escape(tenNhanVat);
                     JSON.stringify(my.pos), JSON.stringify(my.detu), JSON.stringify(my.nhiemvu),
                     my.id
                 ];
-                redis.client.set('users:' + my.id, JSON.stringify(my))
+                redis.setPlayer(my.id, my)
                     .then(() => new Promise((resolve, reject) => {
                         const query = "UPDATE `nhanvat` SET `tien`=?,`used`=?,`eff`=?,`skin`=?,`trangbi`=?,`ruong`=?,`skill`=?,`oskill`=?,`info`=?,`pos`=?,`detu`=?,`nhiemvu`=? WHERE `id`=?";
                         mysqli.query(query, values, (saveError) => saveError ? reject(saveError) : resolve());
                     }))
-                    .then(() => client.send({ _1: username, _2: password }, -820))
-                    .catch(saveError => console.error('Luu nhan vat moi that bai:', saveError.code || saveError.message));                
+                    .then(() => {
+                        client.creatingCharacter = false;
+                        client.send({ _1: username, _2: password }, -820);
+                    })
+                    .catch(saveError => {
+                        client.creatingCharacter = false;
+                        console.error('Luu nhan vat moi that bai:', saveError.code || saveError.message);
+                    });                
 
             });
         }
@@ -157,11 +172,14 @@ tenNhanVat = validator.escape(tenNhanVat);
 
 
         let token = string.az(30);
-        mysqli.query("INSERT INTO `nick` (`username`,`password`,`token`,`veri`) VALUES ('"+username+"','"+md5(password)+"','"+token+"',"+veri+")",function(err,rows){
-            if(err) throw err;
+        mysqli.query("INSERT INTO `nick` (`username`,`password`,`token`,`veri`) VALUES (?,?,?,?)",[username,md5(password),token,veri],function(err,rows){
+            if(err || !rows || !rows.insertId) {
+                client.creatingCharacter = false;
+                console.error('Tao tai khoan that bai:', err && (err.code || err.message));
+                return;
+            }
             let uid = rows.insertId;
-            return createPlayer (uid);
-
+            return createPlayer(uid);
         });
 
     });
