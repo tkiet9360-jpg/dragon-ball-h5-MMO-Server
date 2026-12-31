@@ -3,6 +3,7 @@ let string = require('../../Model/string.js');
 let mysqli = require('../../Model/mysqli');
 let validator = require('validator');
 let md5 = require('md5');
+let redis = require('../../Model/redis.js');
 
 module.exports = function(client,data) 
 {
@@ -42,7 +43,11 @@ tenNhanVat = validator.escape(tenNhanVat);
             my.info.chiso = {};
             
             // insert to table nhanvat
-            mysqli.query("INSERT INTO `nhanvat` (`uid`,`server`,`name`) VALUES ('"+uid+"','"+server+"','"+tenNhanVat+"')",function(err,rows2){
+            mysqli.query("INSERT INTO `nhanvat` (`uid`,`server`,`name`) VALUES (?,?,?)",[uid,server,tenNhanVat],function(err,rows2){
+                if(err || !rows2 || !rows2.insertId) {
+                    console.error('Tao nhan vat that bai:', err && (err.code || err.message));
+                    return;
+                }
 
                 // xử lý thêm thông tin
                 let avatar = [
@@ -119,16 +124,26 @@ tenNhanVat = validator.escape(tenNhanVat);
 
                 my.pos = start[he];
 
-                client.send({
-                    _1 : username,
-                    _2 : password,
-                }, -820)
-
-                // save lại
+                // Luu nhan vat vao Redis va MySQL xong moi gui thong tin dang nhap.
                 my.info.coban.khoidau = nhanVat;
                 my.id = rows2.insertId;
                 my = string.info(my);
-                string.update(my);                
+                my = string.update(my) || my;
+
+                const values = [
+                    JSON.stringify(my.tien), JSON.stringify(my.used), JSON.stringify(my.eff),
+                    JSON.stringify(my.skin), JSON.stringify(my.trangbi), JSON.stringify(my.ruong),
+                    JSON.stringify(my.skill), JSON.stringify(my.oskill), JSON.stringify(my.info),
+                    JSON.stringify(my.pos), JSON.stringify(my.detu), JSON.stringify(my.nhiemvu),
+                    my.id
+                ];
+                redis.client.set('users:' + my.id, JSON.stringify(my))
+                    .then(() => new Promise((resolve, reject) => {
+                        const query = "UPDATE `nhanvat` SET `tien`=?,`used`=?,`eff`=?,`skin`=?,`trangbi`=?,`ruong`=?,`skill`=?,`oskill`=?,`info`=?,`pos`=?,`detu`=?,`nhiemvu`=? WHERE `id`=?";
+                        mysqli.query(query, values, (saveError) => saveError ? reject(saveError) : resolve());
+                    }))
+                    .then(() => client.send({ _1: username, _2: password }, -820))
+                    .catch(saveError => console.error('Luu nhan vat moi that bai:', saveError.code || saveError.message));                
 
             });
         }
